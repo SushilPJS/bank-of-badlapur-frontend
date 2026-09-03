@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import apiClient from "../api/client.js";
 
-const ALLOWED_EXTENSIONS = [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".csv"];
-const MAX_SIZE_MB = 20;
+const MAX_SIZE_MB = 500;
 
 export default function FileUpload({ onUploaded }) {
   const inputRef = useRef(null);
@@ -12,11 +11,9 @@ export default function FileUpload({ onUploaded }) {
   const [success, setSuccess] = useState("");
 
   function validateClientSide(file) {
-    const name = file.name.toLowerCase();
-    const ext = name.slice(name.lastIndexOf("."));
-    if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      return `Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}`;
-    }
+    // No extension restriction — any file type is accepted. Size is still
+    // checked client-side purely for a faster UX signal; the backend
+    // re-checks it (and is the real enforcement point) regardless.
     if (file.size > MAX_SIZE_MB * 1024 * 1024) {
       return `File is too large. Maximum size is ${MAX_SIZE_MB} MB.`;
     }
@@ -33,8 +30,6 @@ export default function FileUpload({ onUploaded }) {
     setError("");
     setSuccess("");
 
-    // Client-side checks are purely a UX convenience - the backend
-    // re-validates extension, size and actual file content regardless.
     const clientError = validateClientSide(file);
     if (clientError) {
       setError(clientError);
@@ -68,16 +63,10 @@ export default function FileUpload({ onUploaded }) {
   return (
     <div className="card upload-card">
       <h2>Upload a document</h2>
-      <p className="muted">Accepted formats: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), CSV — up to {MAX_SIZE_MB} MB.</p>
+      <p className="muted">Any file type accepted — up to {MAX_SIZE_MB} MB.</p>
 
       <label className="file-input-label">
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".pdf,.doc,.docx,.xls,.xlsx,.csv"
-          onChange={handleFileChange}
-          disabled={uploading}
-        />
+        <input ref={inputRef} type="file" onChange={handleFileChange} disabled={uploading} />
         {uploading ? `Uploading… ${progress}%` : "Choose a file to upload"}
       </label>
 
